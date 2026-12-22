@@ -102,8 +102,8 @@ export default function Sidebar({ activeTab, setActiveTab, onOpenReportModal }: 
               <FileText className="h-4.5 w-4.5" />
             </div>
             <div>
-              <div className="text-xs font-bold tracking-wide">Reporte Formal PDF</div>
-              <div className="text-[10px] text-zinc-500 mt-0.5">Generar informe membretado</div>
+              <div className="text-xs font-bold tracking-wide">Reportes PDF y Excel</div>
+              <div className="text-[10px] text-zinc-500 mt-0.5">Informes y matriz horaria</div>
             </div>
           </button>
         </div>

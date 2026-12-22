@@ -1,26 +1,55 @@
-import React from 'react';
+import { useState, useMemo } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { 
   X, 
   FileSpreadsheet, 
   FileText, 
-  CheckCircle, 
   AlertTriangle,
   Award,
-  Calendar,
-  Send
+  Download,
+  Users,
+  Briefcase,
+  UserPlus,
+  Table2,
+  Loader2
 } from 'lucide-react';
-import { AttendanceRecord, DashboardFilters } from '../types';
+import { AttendanceRecord, DashboardFilters, MainFacility, UserType } from '../types';
 import { generateExecutiveSummaryText, exportToPdf, exportToExcel } from '../utils/exportUtils';
+import { exportPivotMatrixToExcel, buildMatrixPivotData } from '../utils/matrixExcelExport';
 
 interface ExecutiveReportModalProps {
   isOpen: boolean;
   onClose: () => void;
   records: AttendanceRecord[];
+  dateRecords: AttendanceRecord[];
   filters: DashboardFilters;
 }
 
-export default function ExecutiveReportModal({ isOpen, onClose, records, filters }: ExecutiveReportModalProps) {
+export default function ExecutiveReportModal({ isOpen, onClose, records, dateRecords, filters }: ExecutiveReportModalProps) {
+  const [matrixFacility, setMatrixFacility] = useState<MainFacility | 'Todos'>('Todos');
+  const [exportingType, setExportingType] = useState<UserType | null>(null);
+
+  const matrixScopedRecords = useMemo(() => {
+    if (matrixFacility === 'Todos') return dateRecords;
+    return dateRecords.filter((r) => r.facility === matrixFacility);
+  }, [dateRecords, matrixFacility]);
+
+  const alumnosMatrixRecords = useMemo(
+    () => matrixScopedRecords.filter((r) => r.userType === 'Alumnos'),
+    [matrixScopedRecords]
+  );
+  const funcionariosMatrixRecords = useMemo(
+    () => matrixScopedRecords.filter((r) => r.userType === 'Funcionarios'),
+    [matrixScopedRecords]
+  );
+  const familiaresMatrixRecords = useMemo(
+    () => matrixScopedRecords.filter((r) => r.userType === 'Familiar de Funcionario'),
+    [matrixScopedRecords]
+  );
+
+  const alumnosPreview = useMemo(() => buildMatrixPivotData(alumnosMatrixRecords), [alumnosMatrixRecords]);
+  const funcionariosPreview = useMemo(() => buildMatrixPivotData(funcionariosMatrixRecords), [funcionariosMatrixRecords]);
+
   if (!isOpen) return null;
 
   // Compute stats needed for report
@@ -46,6 +75,19 @@ export default function ExecutiveReportModal({ isOpen, onClose, records, filters
 
   const handleDownloadExcel = () => {
     exportToExcel(records, filters);
+  };
+
+  const handleDownloadMatrix = async (userType: UserType) => {
+    setExportingType(userType);
+    try {
+      await exportPivotMatrixToExcel(dateRecords, {
+        userType,
+        facility: matrixFacility,
+        filters,
+      });
+    } finally {
+      setExportingType(null);
+    }
   };
 
   return (
@@ -155,6 +197,117 @@ export default function ExecutiveReportModal({ isOpen, onClose, records, filters
               <div className="p-4 rounded-2xl bg-[#1E1E24]/60 border border-white/5 text-center">
                 <span className="text-[10px] font-extrabold text-zinc-400 uppercase tracking-widest block">Campus Alameda</span>
                 <span className="text-xl font-black text-white block mt-1">{totals.alameda.toLocaleString('es-CL')}</span>
+              </div>
+            </div>
+
+            {/* Monthly x Hourly Pivot Matrix Excel Export Section */}
+            <div className="bg-[#1E1E24] border border-emerald-500/20 rounded-2xl p-5 space-y-4 font-sans">
+              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                <div className="flex items-start gap-3">
+                  <div className="p-2.5 rounded-xl bg-emerald-500/10 text-emerald-400 shrink-0">
+                    <Table2 className="h-5 w-5" />
+                  </div>
+                  <div>
+                    <h3 className="text-sm font-extrabold text-white tracking-tight">
+                      Matriz Horaria por Mes (.xlsx)
+                    </h3>
+                    <p className="text-xs text-zinc-400 mt-0.5 leading-relaxed">
+                      Formato tabla dinámica con meses y días en filas, bloques horarios en columnas y subtotales automáticos agrupados.
+                    </p>
+                  </div>
+                </div>
+
+                {/* Facility selector */}
+                <select
+                  id="select-matrix-facility"
+                  value={matrixFacility}
+                  onChange={(e) => setMatrixFacility(e.target.value as MainFacility | 'Todos')}
+                  className="bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-xs font-semibold text-zinc-200 focus:outline-none focus:border-emerald-500 cursor-pointer shrink-0"
+                >
+                  <option value="Todos">Todos los recintos</option>
+                  <option value="Sala de Musculación">Sala de Musculación</option>
+                  <option value="Cancha Campus Central">Cancha Campus Central</option>
+                  <option value="Canchas Campus Alameda">Canchas Campus Alameda</option>
+                </select>
+              </div>
+
+              <div className={`grid grid-cols-1 gap-3 ${familiaresMatrixRecords.length > 0 ? 'sm:grid-cols-3' : 'sm:grid-cols-2'}`}>
+                {/* Alumnos Matrix Export */}
+                <button
+                  id="btn-export-matrix-alumnos"
+                  onClick={() => handleDownloadMatrix('Alumnos')}
+                  disabled={alumnosMatrixRecords.length === 0 || exportingType !== null}
+                  className="group p-4 rounded-xl bg-[#2A2A32] hover:bg-emerald-500/10 border border-white/5 hover:border-emerald-500/30 disabled:opacity-45 disabled:cursor-not-allowed transition-all duration-150 flex items-center justify-between gap-3 text-left cursor-pointer active:scale-[0.99]"
+                >
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className="p-2 rounded-lg bg-[#D32F2F]/15 text-[#ff5b5b] shrink-0">
+                      <Users className="h-4 w-4" />
+                    </div>
+                    <div className="min-w-0">
+                      <div className="text-xs font-bold text-white truncate">Matriz Alumnos</div>
+                      <div className="text-[11px] text-zinc-400 mt-0.5 tabular-nums">
+                        {alumnosMatrixRecords.length.toLocaleString('es-CL')} reg. · {alumnosPreview.months.length} {alumnosPreview.months.length === 1 ? 'mes' : 'meses'}
+                      </div>
+                    </div>
+                  </div>
+                  {exportingType === 'Alumnos' ? (
+                    <Loader2 className="h-4 w-4 text-emerald-400 animate-spin shrink-0" />
+                  ) : (
+                    <Download className="h-4 w-4 text-zinc-400 group-hover:text-emerald-400 transition-colors shrink-0" />
+                  )}
+                </button>
+
+                {/* Funcionarios Matrix Export */}
+                <button
+                  id="btn-export-matrix-funcionarios"
+                  onClick={() => handleDownloadMatrix('Funcionarios')}
+                  disabled={funcionariosMatrixRecords.length === 0 || exportingType !== null}
+                  className="group p-4 rounded-xl bg-[#2A2A32] hover:bg-emerald-500/10 border border-white/5 hover:border-emerald-500/30 disabled:opacity-45 disabled:cursor-not-allowed transition-all duration-150 flex items-center justify-between gap-3 text-left cursor-pointer active:scale-[0.99]"
+                >
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className="p-2 rounded-lg bg-orange-500/15 text-orange-400 shrink-0">
+                      <Briefcase className="h-4 w-4" />
+                    </div>
+                    <div className="min-w-0">
+                      <div className="text-xs font-bold text-white truncate">Matriz Funcionarios</div>
+                      <div className="text-[11px] text-zinc-400 mt-0.5 tabular-nums">
+                        {funcionariosMatrixRecords.length.toLocaleString('es-CL')} reg. · {funcionariosPreview.months.length} {funcionariosPreview.months.length === 1 ? 'mes' : 'meses'}
+                      </div>
+                    </div>
+                  </div>
+                  {exportingType === 'Funcionarios' ? (
+                    <Loader2 className="h-4 w-4 text-emerald-400 animate-spin shrink-0" />
+                  ) : (
+                    <Download className="h-4 w-4 text-zinc-400 group-hover:text-emerald-400 transition-colors shrink-0" />
+                  )}
+                </button>
+
+                {/* Familiares Matrix Export (only shown when records exist) */}
+                {familiaresMatrixRecords.length > 0 && (
+                  <button
+                    id="btn-export-matrix-familiares"
+                    onClick={() => handleDownloadMatrix('Familiar de Funcionario')}
+                    disabled={exportingType !== null}
+                    className="group p-4 rounded-xl bg-[#2A2A32] hover:bg-emerald-500/10 border border-white/5 hover:border-emerald-500/30 disabled:opacity-45 disabled:cursor-not-allowed transition-all duration-150 flex items-center justify-between gap-3 text-left cursor-pointer active:scale-[0.99]"
+                  >
+                    <div className="flex items-center gap-3 min-w-0">
+                      <div className="p-2 rounded-lg bg-teal-500/15 text-teal-400 shrink-0">
+                        <UserPlus className="h-4 w-4" />
+                      </div>
+                      <div className="min-w-0">
+                        <div className="text-xs font-bold text-white truncate">Matriz Familiares</div>
+                        <div className="text-[11px] text-zinc-400 mt-0.5 tabular-nums">
+                          {familiaresMatrixRecords.length.toLocaleString('es-CL')} reg.
+                        </div>
+                      </div>
+                    </div>
+                    {exportingType === 'Familiar de Funcionario' ? (
+                      <Loader2 className="h-4 w-4 text-emerald-400 animate-spin shrink-0" />
+                    ) : (
+                      <Download className="h-4 w-4 text-zinc-400 group-hover:text-emerald-400 transition-colors shrink-0" />
+                    )}
+                  </button>
+                )}
               </div>
             </div>
 

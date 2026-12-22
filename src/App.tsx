@@ -31,21 +31,18 @@ function Dashboard() {
 
   const { allRecords, isLoading } = useDataService();
 
+  // Filter records by date range only (used for separate Alumnos / Funcionarios matrix exports)
+  const dateFilteredRecords = useMemo(() => {
+    return allRecords.filter(
+      (record) => record.date >= filters.startDate && record.date <= filters.endDate
+    );
+  }, [allRecords, filters.startDate, filters.endDate]);
+
   // Filter records based on selected parameters
   const filteredRecords = useMemo(() => {
-    return allRecords.filter((record) => {
-      // 1. Date filter
-      const matchDate = record.date >= filters.startDate && record.date <= filters.endDate;
-      if (!matchDate) return false;
-
-      // 2. Demographic affiliation filter
-      if (filters.userType !== 'Todos' && record.userType !== filters.userType) {
-        return false;
-      }
-
-      return true;
-    });
-  }, [allRecords, filters]);
+    if (filters.userType === 'Todos') return dateFilteredRecords;
+    return dateFilteredRecords.filter((record) => record.userType === filters.userType);
+  }, [dateFilteredRecords, filters.userType]);
 
   const handleResetFilters = () => {
     setFilters(DEFAULT_FILTERS);
@@ -167,6 +164,7 @@ function Dashboard() {
         isOpen={isReportModalOpen}
         onClose={() => setIsReportModalOpen(false)}
         records={filteredRecords}
+        dateRecords={dateFilteredRecords}
         filters={filters}
       />
 

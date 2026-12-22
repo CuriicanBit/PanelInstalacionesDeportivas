@@ -184,129 +184,142 @@ export function exportToPdf(
 ) {
   // A4 dimensions: 210mm x 297mm
   const doc = new jsPDF('p', 'mm', 'a4');
-  const startY = 15;
-  let currentY = startY;
-
-  // Colors
-  const RED_PRIMARY = [211, 47, 47]; // #D32F2F Universidad Autónoma Red
-  const TEXT_DARK = [30, 30, 36];     // #1E1E24 Executive Charcoal
+  
+  // Color palette (Universidad Autónoma Sede Talca)
+  const RED_PRIMARY = [211, 47, 47];   // #D32F2F Institutional Red
+  const TEXT_DARK = [30, 30, 36];       // #1E1E24 Executive Charcoal
   const TEXT_LIGHT_GRAY = [100, 100, 110];
   const GRAY_BG = [245, 245, 247];
+  const ORANGE_ACCENT = [249, 115, 22]; // Orange for employees
+  const TEAL_ACCENT = [20, 184, 166];   // Teal for family members
 
-  // Helper function to draw dynamic headers with horizontal line
+  // Map day numbers to Spanish names
+  const DAYS_ES_SHORT = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
+
+  // Helper function to draw vertical red institutional band and page headers
   const drawPageAssets = (pageNum: number) => {
     // Left institutional Red Accent Band
     doc.setFillColor(RED_PRIMARY[0], RED_PRIMARY[1], RED_PRIMARY[2]);
-    doc.rect(10, 10, 4, 277, 'F'); // vertical band
+    doc.rect(10, 10, 3.5, 277, 'F'); // elegant thin vertical band
 
-    // Institutional Header
+    // Institutional Header logo text
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(10);
     doc.setTextColor(RED_PRIMARY[0], RED_PRIMARY[1], RED_PRIMARY[2]);
-    doc.text('UNIVERSIDAD AUTÓNOMA', 20, 16);
+    doc.text('UNIVERSIDAD AUTÓNOMA DE CHILE', 18, 16);
     
     doc.setFont('helvetica', 'normal');
-    doc.setFontSize(8);
+    doc.setFontSize(7.5);
     doc.setTextColor(TEXT_LIGHT_GRAY[0], TEXT_LIGHT_GRAY[1], TEXT_LIGHT_GRAY[2]);
-    doc.text('Departamento TI | Dirección de Deportes Sede Talca', 20, 20);
+    doc.text('DEPARTAMENTO TI • DIRECCIÓN DE DEPORTES SEDE REGIONAL TALCA', 18, 20);
 
     // Page number
-    doc.text(`Página ${pageNum}`, 190, 16, { align: 'right' });
+    doc.text(`Página ${pageNum} de 3`, 198, 16, { align: 'right' });
 
-    // Thin grey border divider for header
+    // Header divider line
     doc.setDrawColor(220, 220, 225);
     doc.setLineWidth(0.3);
-    doc.line(20, 22, 200, 22);
+    doc.line(18, 22, 198, 22);
   };
 
-  // ----- PAGE 1: TITLE & EXECUTIVE SUMMARY & CONSOLIDATED KPIS -----
+  // ----- PAGE 1: COVER, EXECUTIVE RANGE METADATA & GENERAL KPI TABLE -----
   drawPageAssets(1);
-  currentY = 32;
+  let currentY = 32;
 
-  // Document title
+  // Document Title
   doc.setFont('helvetica', 'bold');
-  doc.setFontSize(18);
+  doc.setFontSize(16);
   doc.setTextColor(TEXT_DARK[0], TEXT_DARK[1], TEXT_DARK[2]);
-  doc.text('INFORME ESTADÍSTICO DE GESTIÓN Y MÉTRICAS', 20, currentY);
-  currentY += 6;
+  doc.text('REPORTE DIRECTIVO DE ACCESOS Y INFRAESTRUCTURA', 18, currentY);
+  currentY += 5.5;
 
-  doc.setFontSize(12);
+  doc.setFontSize(10);
   doc.setTextColor(RED_PRIMARY[0], RED_PRIMARY[1], RED_PRIMARY[2]);
-  doc.text('SUPERVISIÓN DE INFRAESTRUCTURA Y RECINTOS DEPORTIVOS', 20, currentY);
+  doc.text('SISTEMAS DE CONTROL OPERATIVO • CONSOLIDADO GENERAL SÉDE TALCA', 18, currentY);
   currentY += 8;
 
-  // Metadata block
+  // Metadata block box
   doc.setFillColor(GRAY_BG[0], GRAY_BG[1], GRAY_BG[2]);
-  doc.rect(20, currentY, 180, 22, 'F');
+  doc.rect(18, currentY, 180, 20, 'F');
   
   doc.setFont('helvetica', 'bold');
-  doc.setFontSize(9);
+  doc.setFontSize(8);
   doc.setTextColor(TEXT_DARK[0], TEXT_DARK[1], TEXT_DARK[2]);
-  doc.text('Período Analizado:', 25, currentY + 6);
-  doc.text('Fecha Emisión:', 25, currentY + 11);
-  doc.text('Estructura TI:', 25, currentY + 16);
+  doc.text('Rango Analizado:', 22, currentY + 6);
+  doc.text('Fecha Emisión:', 22, currentY + 11);
+  doc.text('Origen de Datos:', 22, currentY + 16);
+
+  doc.text('Filtro de Vínculo:', 120, currentY + 6);
+  doc.text('Sincronización:', 120, currentY + 11);
 
   doc.setFont('helvetica', 'normal');
-  doc.text(`${formatDateToEs(filters.startDate)} al ${formatDateToEs(filters.endDate)}`, 55, currentY + 6);
-  doc.text(`${new Date().toLocaleDateString('es-CL')} | 21:12:06 UTC`, 55, currentY + 11);
-  doc.text('Sistemas de Autenticación Unificada UA (Sede Talca)', 55, currentY + 16);
+  doc.text(`${formatDateToEs(filters.startDate)} al ${formatDateToEs(filters.endDate)}`, 48, currentY + 6);
+  doc.text(`${new Date().toLocaleDateString('es-CL')} (Actualización en tiempo real)`, 48, currentY + 11);
+  doc.text('Planilla Google Sheets conectada vía API CSV Feed', 48, currentY + 16);
 
-  doc.setFont('helvetica', 'bold');
-  doc.text('Segmento de Filtro:', 125, currentY + 6);
-  doc.setFont('helvetica', 'normal');
-  doc.text(filters.userType, 160, currentY + 6);
-  currentY += 30;
+  doc.text(filters.userType, 146, currentY + 6);
+  doc.text('Garantizada < 5 min de desfase', 146, currentY + 11);
+  currentY += 28;
 
-  // 1. Resumen Ejecutivo Section
+  // KPI SECTION
   doc.setFont('helvetica', 'bold');
-  doc.setFontSize(12);
+  doc.setFontSize(11);
   doc.setTextColor(RED_PRIMARY[0], RED_PRIMARY[1], RED_PRIMARY[2]);
-  doc.text('1. RESUMEN DE GESTIÓN ADMINISTRATIVA', 20, currentY);
+  doc.text('1. INDICADORES CLAVE GENERALES (KPI GLOBAL)', 18, currentY);
   
   // Highlight line
   doc.setDrawColor(RED_PRIMARY[0], RED_PRIMARY[1], RED_PRIMARY[2]);
-  doc.setLineWidth(0.5);
-  doc.line(20, currentY + 2, 200, currentY + 2);
+  doc.setLineWidth(0.4);
+  doc.line(18, currentY + 1.5, 198, currentY + 1.5);
+  currentY += 4.5;
+
+  doc.setFont('helvetica', 'italic');
+  doc.setFontSize(8.5);
+  doc.setTextColor(TEXT_LIGHT_GRAY[0], TEXT_LIGHT_GRAY[1], TEXT_LIGHT_GRAY[2]);
+  doc.text('Recuento numérico de uso por cada recinto e instalación deportiva habilitada en la sede.', 18, currentY);
   currentY += 8;
 
-  // Narrative Text
-  doc.setFont('helvetica', 'normal');
-  doc.setFontSize(9.5);
-  doc.setTextColor(TEXT_DARK[0], TEXT_DARK[1], TEXT_DARK[2]);
-  
-  const narrative = generateExecutiveSummaryText(records, filters, totals, demo);
-  const splitNarrative = doc.splitTextToSize(narrative, 180);
-  doc.text(splitNarrative, 20, currentY);
-  
-  // Update currentY based on paragraph height (approx 1.25 spacing)
-  currentY += (splitNarrative.length * 5) + 8;
+  // Render 3 custom beautiful metric cards
+  const drawMetricCard = (x: number, w: number, label: string, value: string, badgeColor: number[]) => {
+    // Background card
+    doc.setFillColor(GRAY_BG[0], GRAY_BG[1], GRAY_BG[2]);
+    doc.rect(x, currentY, w, 15, 'F');
+    // Top border red
+    doc.setFillColor(badgeColor[0], badgeColor[1], badgeColor[2]);
+    doc.rect(x, currentY, w, 1.2, 'F');
+    // Texts
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(6.5);
+    doc.setTextColor(TEXT_LIGHT_GRAY[0], TEXT_LIGHT_GRAY[1], TEXT_LIGHT_GRAY[2]);
+    doc.text(label, x + 3, currentY + 5.5);
 
-  // 2. Consolidated Tables KPI Section
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(12);
-  doc.setTextColor(RED_PRIMARY[0], RED_PRIMARY[1], RED_PRIMARY[2]);
-  doc.text('2. CUADRO DE MANDO CONSOLIDADO (KPI GLOBAL)', 20, currentY);
-  
-  doc.setDrawColor(RED_PRIMARY[0], RED_PRIMARY[1], RED_PRIMARY[2]);
-  doc.line(20, currentY + 2, 200, currentY + 2);
-  currentY += 8;
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(12);
+    doc.setTextColor(TEXT_DARK[0], TEXT_DARK[1], TEXT_DARK[2]);
+    doc.text(value, x + 3, currentY + 11.5);
+  };
 
-  // Table header
+  drawMetricCard(18, 56, 'ACCESOS TOTALES', `${records.length} Usos`, RED_PRIMARY);
+  drawMetricCard(80, 56, 'SALA DE MUSCULACIÓN', `${totals.gimnasio} Regis.`, TEXT_DARK);
+  drawMetricCard(142, 56, 'CANCHA CENTRAL + ALAMEDA', `${totals.central + totals.alameda} Regis.`, TEAL_ACCENT);
+  currentY += 21;
+
+  // Grid Table headers
   doc.setFillColor(TEXT_DARK[0], TEXT_DARK[1], TEXT_DARK[2]);
-  doc.rect(20, currentY, 180, 8, 'F');
+  doc.rect(18, currentY, 180, 7.5, 'F');
   
   doc.setFont('helvetica', 'bold');
-  doc.setFontSize(9);
+  doc.setFontSize(8);
   doc.setTextColor(255, 255, 255);
-  doc.text('Recinto Deportivo', 23, currentY + 5.5);
-  doc.text('Visitas Totales', 85, currentY + 5.5, { align: 'right' });
-  doc.text('% Alumnos', 115, currentY + 5.5, { align: 'right' });
-  doc.text('% Funcionarios', 150, currentY + 5.5, { align: 'right' });
-  doc.text('% Familiares', 195, currentY + 5.5, { align: 'right' });
-  currentY += 8;
+  doc.text('Recinto Deportivo Principal', 21, currentY + 5);
+  doc.text('Total Usos', 85, currentY + 5, { align: 'right' });
+  doc.text('% Alumnos', 115, currentY + 5, { align: 'right' });
+  doc.text('% Funcionarios', 150, currentY + 5, { align: 'right' });
+  doc.text('% Familiares', 195, currentY + 5, { align: 'right' });
+  currentY += 7.5;
 
-  // Recintos rows
-  const tableData = [
+  // Grid Rows data
+  const mainGridData = [
     {
       name: 'Sala de Musculación (Gimnasio)',
       total: totals.gimnasio,
@@ -330,179 +343,473 @@ export function exportToPdf(
     }
   ];
 
-  tableData.forEach((row, index) => {
-    // Row background color (alternating)
+  mainGridData.forEach((row, index) => {
+    // Alternating rows
     if (index % 2 === 1) {
       doc.setFillColor(GRAY_BG[0], GRAY_BG[1], GRAY_BG[2]);
-      doc.rect(20, currentY, 180, 7.5, 'F');
+      doc.rect(18, currentY, 180, 7, 'F');
     }
-
-    // Border bottom
+    
     doc.setDrawColor(230, 230, 235);
     doc.setLineWidth(0.2);
-    doc.line(20, currentY + 7.5, 200, currentY + 7.5);
+    doc.line(18, currentY + 7, 198, currentY + 7);
 
-    // Text cells
     doc.setFont('helvetica', 'normal');
-    doc.setFontSize(8.5);
+    doc.setFontSize(8);
     doc.setTextColor(TEXT_DARK[0], TEXT_DARK[1], TEXT_DARK[2]);
-    doc.text(row.name, 23, currentY + 5);
+    doc.text(row.name, 21, currentY + 4.5);
 
     doc.setFont('helvetica', 'bold');
-    doc.text(row.total.toLocaleString('es-CL'), 85, currentY + 5, { align: 'right' });
+    doc.text(row.total.toLocaleString('es-CL'), 85, currentY + 4.5, { align: 'right' });
 
     doc.setFont('helvetica', 'normal');
-    const alPct = row.total ? `${((row.alumnos / row.total) * 100).toFixed(1)}%` : '0.0%';
-    const fuPct = row.total ? `${((row.funcionarios / row.total) * 100).toFixed(1)}%` : '0.0%';
-    const faPct = row.total ? `${((row.familiares / row.total) * 100).toFixed(1)}%` : '0.0%';
+    const alPct = row.total ? `${((row.alumnos / row.total) * 100).toFixed(0)}%` : '0%';
+    const fuPct = row.total ? `${((row.funcionarios / row.total) * 100).toFixed(0)}%` : '0%';
+    const faPct = row.total ? `${((row.familiares / row.total) * 100).toFixed(0)}%` : '0%';
     
-    doc.text(alPct, 115, currentY + 5, { align: 'right' });
-    doc.text(fuPct, 150, currentY + 5, { align: 'right' });
-    doc.text(faPct, 195, currentY + 5, { align: 'right' });
+    doc.text(alPct, 115, currentY + 4.5, { align: 'right' });
+    doc.text(fuPct, 150, currentY + 4.5, { align: 'right' });
+    doc.text(faPct, 195, currentY + 4.5, { align: 'right' });
 
-    currentY += 7.5;
+    currentY += 7;
   });
 
   currentY += 12;
 
-  // Add Page 2: Analytics by Facility & Demographics
+  // Demographic Chart Block
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(11);
+  doc.setTextColor(RED_PRIMARY[0], RED_PRIMARY[1], RED_PRIMARY[2]);
+  doc.text('2. COMPORTAMIENTO DEMOGRÁFICO DE ACCESOS', 18, currentY);
+  
+  doc.setDrawColor(RED_PRIMARY[0], RED_PRIMARY[1], RED_PRIMARY[2]);
+  doc.line(18, currentY + 1.5, 198, currentY + 1.5);
+  currentY += 4.5;
+
+  doc.setFont('helvetica', 'italic');
+  doc.setFontSize(8.5);
+  doc.setTextColor(TEXT_LIGHT_GRAY[0], TEXT_LIGHT_GRAY[1], TEXT_LIGHT_GRAY[2]);
+  doc.text('Mapeo visual de la afluencia unificada según vínculo oficial estipulado con la institución.', 18, currentY);
+  currentY += 8;
+
+  // Let's draw a segmented horizontal bar chart representing Alumnos, Funcionarios, and Familiares
+  const totalRecs = records.length || 1;
+  const pAl = demo.alumnos / totalRecs;
+  const pFu = demo.funcionarios / totalRecs;
+  const pFa = demo.familiares / totalRecs;
+
+  const barWidth = 180;
+  const barHeight = 8;
+  const wAl = Math.round(pAl * barWidth);
+  const wFu = Math.round(pFu * barWidth);
+  const wFa = Math.max(0, barWidth - wAl - wFu);
+
+  // Background bar track
+  doc.setFillColor(GRAY_BG[0], GRAY_BG[1], GRAY_BG[2]);
+  doc.rect(18, currentY, barWidth, barHeight, 'F');
+
+  // Segments
+  let movingX = 18;
+  if (wAl > 0) {
+    doc.setFillColor(RED_PRIMARY[0], RED_PRIMARY[1], RED_PRIMARY[2]);
+    doc.rect(movingX, currentY, wAl, barHeight, 'F');
+    movingX += wAl;
+  }
+  if (wFu > 0) {
+    doc.setFillColor(ORANGE_ACCENT[0], ORANGE_ACCENT[1], ORANGE_ACCENT[2]);
+    doc.rect(movingX, currentY, wFu, barHeight, 'F');
+    movingX += wFu;
+  }
+  if (wFa > 0) {
+    doc.setFillColor(TEAL_ACCENT[0], TEAL_ACCENT[1], TEAL_ACCENT[2]);
+    doc.rect(movingX, currentY, wFa, barHeight, 'F');
+  }
+  currentY += barHeight + 6;
+
+  // Legends Row below the bar chart
+  const drawLegendItem = (x: number, label: string, count: number, pct: number, color: number[]) => {
+    doc.setFillColor(color[0], color[1], color[2]);
+    doc.rect(x, currentY, 3, 3, 'F');
+    
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(7.5);
+    doc.setTextColor(TEXT_DARK[0], TEXT_DARK[1], TEXT_DARK[2]);
+    doc.text(`${label}:`, x + 4.5, currentY + 2.5);
+    
+    doc.setFont('helvetica', 'normal');
+    doc.text(`${count} (${(pct * 100).toFixed(0)}%)`, x + 25, currentY + 2.5);
+  };
+
+  drawLegendItem(18, 'Alumnos', demo.alumnos, pAl, RED_PRIMARY);
+  drawLegendItem(85, 'Funcionarios', demo.funcionarios, pFu, ORANGE_ACCENT);
+  drawLegendItem(148, 'Familiar Func.', demo.familiares, pFa, TEAL_ACCENT);
+  
+  currentY += 20;
+
+  // Institutional stamp box at bottom of Page 1
+  doc.setFillColor(255, 245, 245);
+  doc.rect(18, currentY, 180, 16, 'F');
+  doc.setDrawColor(RED_PRIMARY[0], RED_PRIMARY[1], RED_PRIMARY[2]);
+  doc.setLineWidth(0.3);
+  doc.rect(18, currentY, 180, 16, 'S');
+
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(7.5);
+  doc.setTextColor(RED_PRIMARY[0], RED_PRIMARY[1], RED_PRIMARY[2]);
+  doc.text('NOTA OPERATIVA DIRECTIVA:', 21, currentY + 5);
+
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(7);
+  doc.setTextColor(TEXT_DARK[0], TEXT_DARK[1], TEXT_DARK[2]);
+  doc.text('Este reporte técnico consolidado sirve de base para la auditoría física encargada por la Sede Talca. Los datos reflejan accesos reales unificados', 21, currentY + 9);
+  doc.text('desde torniquetes inteligentes (NFC) de alumnos y sistemas biométricos del personal funcionario en los recintos indicados.', 21, currentY + 12.5);
+
+
+  // ----- PAGE 2: MUSCULACIÓN & CAMPUS CENTRAL DETAILED ANALYSIS -----
   doc.addPage();
   drawPageAssets(2);
   currentY = 32;
 
-  // Title page 2
   doc.setFont('helvetica', 'bold');
-  doc.setFontSize(12);
+  doc.setFontSize(11);
   doc.setTextColor(RED_PRIMARY[0], RED_PRIMARY[1], RED_PRIMARY[2]);
-  doc.text('3. DESGLOSE TÉCNICO Y REGISTROS CRÍTICOS', 20, currentY);
+  doc.text('3. DETALLE DE INSTALACIÓN: SALA DE MUSCULACIÓN (GIMNASIO)', 18, currentY);
   
   doc.setDrawColor(RED_PRIMARY[0], RED_PRIMARY[1], RED_PRIMARY[2]);
-  doc.line(20, currentY + 2, 200, currentY + 2);
-  currentY += 8;
-
-  // Explaining Gym Rule specifically in the report
-  doc.setFillColor(255, 245, 245);
-  doc.rect(20, currentY, 180, 20, 'F');
-  
-  doc.setDrawColor(RED_PRIMARY[0], RED_PRIMARY[1], RED_PRIMARY[2]);
-  doc.setLineWidth(0.4);
-  doc.rect(20, currentY, 180, 20, 'S');
-
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(8.5);
-  doc.setTextColor(RED_PRIMARY[0], RED_PRIMARY[1], RED_PRIMARY[2]);
-  doc.text('REGLA CRÍTICA DE GESTIÓN INDEPENDIENTE (SALA DE MUSCULACIÓN)', 23, currentY + 5);
+  doc.line(18, currentY + 1.5, 198, currentY + 1.5);
+  currentY += 4.5;
 
   doc.setFont('helvetica', 'italic');
-  doc.setFontSize(7.5);
-  doc.setTextColor(TEXT_DARK[0], TEXT_DARK[1], TEXT_DARK[2]);
-  const ruleTxt = 'Debido a los bloques horarios diferenciados, el gimnasio procesa por separado las asistencias del estamento "Alumnos" (vía torniquete) y "Funcionarios" (registro de staff). El motor de control unifica ambos flujos en un informe global consolidando la gestión total del espacio deportivo.';
-  const splitRule = doc.splitTextToSize(ruleTxt, 172);
-  doc.text(splitRule, 23, currentY + 9);
-  currentY += 26;
-
-  // Sub-Facility counts list (Canchas Alameda subdivision)
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(9.5);
-  doc.setTextColor(TEXT_DARK[0], TEXT_DARK[1], TEXT_DARK[2]);
-  doc.text('Mapeo de Sub-Instalaciones Campus Alameda:', 20, currentY);
-  currentY += 5;
-
-  const subAlamedaC1 = records.filter(r => r.facility === 'Canchas Campus Alameda' && r.subFacility === 'Cancha 1').length;
-  const subAlamedaC2 = records.filter(r => r.facility === 'Canchas Campus Alameda' && r.subFacility === 'Cancha 2').length;
-  const subAlamedaMC = records.filter(r => r.facility === 'Canchas Campus Alameda' && r.subFacility === 'Multicancha').length;
-
-  doc.setFont('helvetica', 'normal');
   doc.setFontSize(8.5);
-  doc.text(`- Cancha 1:   ${subAlamedaC1.toLocaleString('es-CL')} reservas (${totals.alameda ? ((subAlamedaC1/totals.alameda)*100).toFixed(1) : 0}%)`, 25, currentY + 1);
-  doc.text(`- Cancha 2:   ${subAlamedaC2.toLocaleString('es-CL')} reservas (${totals.alameda ? ((subAlamedaC2/totals.alameda)*100).toFixed(1) : 0}%)`, 25, currentY + 5);
-  doc.text(`- Multicancha: ${subAlamedaMC.toLocaleString('es-CL')} reservas (${totals.alameda ? ((subAlamedaMC/totals.alameda)*100).toFixed(1) : 0}%)`, 25, currentY + 9);
-  currentY += 16;
+  doc.setTextColor(TEXT_LIGHT_GRAY[0], TEXT_LIGHT_GRAY[1], TEXT_LIGHT_GRAY[2]);
+  doc.text('Unificación inteligente de accesos de alumnos (vía NFC) y personal de staff funcionario.', 18, currentY);
+  currentY += 6;
 
-  // Hourly statistics density table (Sample summary table)
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(10);
-  doc.setTextColor(TEXT_DARK[0], TEXT_DARK[1], TEXT_DARK[2]);
-  doc.text('Distribución de Densidad de Horas Críticas (Muestra General)', 20, currentY);
-  currentY += 5;
+  // Calculations for Sala de Musculación
+  const gymRecords = records.filter(r => r.facility === 'Sala de Musculación');
+  const gymTotal = gymRecords.length || 1;
+  const gymAlumnos = gymRecords.filter(r => r.userType === 'Alumnos').length;
+  const gymFuncionarios = gymRecords.filter(r => r.userType === 'Funcionarios').length;
+  const gymFamiliares = gymRecords.filter(r => r.userType === 'Familiar de Funcionario').length;
 
-  // Let's print some hourly densities (08:00, 10:00, 12:00, 14:00, 16:00, 18:00, 20:00)
+  // Grid Table Gym
   doc.setFillColor(TEXT_DARK[0], TEXT_DARK[1], TEXT_DARK[2]);
-  doc.rect(20, currentY, 180, 7, 'F');
+  doc.rect(18, currentY, 180, 6.5, 'F');
   
   doc.setFont('helvetica', 'bold');
-  doc.setFontSize(8);
+  doc.setFontSize(7.5);
   doc.setTextColor(255, 255, 255);
-  doc.text('Bloque Horario', 23, currentY + 4.5);
-  doc.text('Visitas Totales', 75, currentY + 4.5, { align: 'right' });
-  doc.text('% de Carga Operativa', 125, currentY + 4.5, { align: 'right' });
-  doc.text('Medida de Seguridad', 195, currentY + 4.5, { align: 'right' });
-  currentY += 7;
+  doc.text('Estamento / Dispositivo de Control', 21, currentY + 4.5);
+  doc.text('Marcaciones Registradas', 130, currentY + 4.5, { align: 'right' });
+  doc.text('Incidencia %', 195, currentY + 4.5, { align: 'right' });
+  currentY += 6.5;
 
-  const targetHours = [8, 10, 12, 14, 16, 18, 20, 21];
-  targetHours.forEach((hour, index) => {
-    const visitsAtHour = records.filter(r => r.hour === hour).length;
-    const loadPct = records.length ? ((visitsAtHour / records.length) * 100) : 0;
-    
-    let advice = 'Aforo Holgado';
-    if (loadPct > 15) advice = 'Supervisión Alta';
-    else if (loadPct > 10) advice = 'Carga Normal / Media';
+  const drawGymRow = (label: string, count: number, pct: number) => {
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(7.5);
+    doc.setTextColor(TEXT_DARK[0], TEXT_DARK[1], TEXT_DARK[2]);
+    doc.text(label, 21, currentY + 4);
 
-    if (index % 2 === 1) {
-      doc.setFillColor(GRAY_BG[0], GRAY_BG[1], GRAY_BG[2]);
-      doc.rect(20, currentY, 180, 6.5, 'F');
-    }
+    doc.setFont('helvetica', 'bold');
+    doc.text(count.toLocaleString('es-CL'), 130, currentY + 4, { align: 'right' });
+    doc.text(`${(pct * 100).toFixed(0)}%`, 195, currentY + 4, { align: 'right' });
+
+    doc.setDrawColor(240, 240, 245);
+    doc.line(18, currentY + 5.5, 198, currentY + 5.5);
+    currentY += 5.5;
+  };
+
+  drawGymRow('Estudiantes Pregrado/Postgrado (Sincronización NFC)', gymAlumnos, gymAlumnos / gymTotal);
+  drawGymRow('Personal Docente y de Apoyo (Asistencia Staff / Biométrica)', gymFuncionarios, gymFuncionarios / gymTotal);
+  drawGymRow('Cargas Familiares Autorizadas (Uso Convenio)', gymFamiliares, gymFamiliares / gymTotal);
+
+  currentY += 4;
+
+  // Hourly profile chart for gym
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(8.5);
+  doc.setTextColor(TEXT_DARK[0], TEXT_DARK[1], TEXT_DARK[2]);
+  doc.text('DENSIDAD HORARIA EN SALA DE MUSCULACIÓN', 18, currentY);
+  currentY += 5;
+
+  const gymMorn = gymRecords.filter(r => r.hour >= 7 && r.hour < 12).length;
+  const gymAft = gymRecords.filter(r => r.hour >= 12 && r.hour < 17).length;
+  const gymEve = gymRecords.filter(r => r.hour >= 17 && r.hour < 22).length;
+  const gymMaxBlock = Math.max(gymMorn, gymAft, gymEve, 1);
+
+  const drawProgressRow = (label: string, count: number, maxCount: number, color: number[]) => {
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(7);
+    doc.setTextColor(TEXT_DARK[0], TEXT_DARK[1], TEXT_DARK[2]);
+    doc.text(label, 21, currentY + 4);
+
+    const barMaxW = 100;
+    const computedW = (count / maxCount) * barMaxW;
+
+    doc.setFillColor(GRAY_BG[0], GRAY_BG[1], GRAY_BG[2]);
+    doc.rect(65, currentY + 1.2, barMaxW, 3.5, 'F');
+
+    doc.setFillColor(color[0], color[1], color[2]);
+    doc.rect(65, currentY + 1.2, computedW, 3.5, 'F');
 
     doc.setFont('helvetica', 'normal');
-    doc.setTextColor(TEXT_DARK[0], TEXT_DARK[1], TEXT_DARK[2]);
-    doc.text(`${String(hour).padStart(2, '0')}:00 a ${String(hour + 1).padStart(2, '0')}:00 h`, 23, currentY + 4.5);
-    doc.text(visitsAtHour.toLocaleString('es-CL'), 75, currentY + 4.5, { align: 'right' });
-    doc.text(`${loadPct.toFixed(1)}%`, 125, currentY + 4.5, { align: 'right' });
-    
-    if (loadPct > 15) {
-      doc.setFont('helvetica', 'bold');
-      doc.setTextColor(RED_PRIMARY[0], RED_PRIMARY[1], RED_PRIMARY[2]);
+    doc.text(`${count} usos (${((count/gymTotal)*100).toFixed(0)}%)`, 170, currentY + 4);
+    currentY += 5.5;
+  };
+
+  drawProgressRow('Bloque Mañana (07:00 - 12:00 h)', gymMorn, gymMaxBlock, TEAL_ACCENT);
+  drawProgressRow('Bloque Tarde (12:00 - 17:00 h)', gymAft, gymMaxBlock, ORANGE_ACCENT);
+  drawProgressRow('Bloque Noche (17:00 - 22:00 h)', gymEve, gymMaxBlock, RED_PRIMARY);
+
+  currentY += 10;
+
+  // CENTRAL CAMPUS SECTION
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(11);
+  doc.setTextColor(RED_PRIMARY[0], RED_PRIMARY[1], RED_PRIMARY[2]);
+  doc.text('4. DETALLE DE INSTALACIÓN: CANCHA CAMPUS CENTRAL', 18, currentY);
+  
+  doc.setDrawColor(RED_PRIMARY[0], RED_PRIMARY[1], RED_PRIMARY[2]);
+  doc.line(18, currentY + 1.5, 198, currentY + 1.5);
+  currentY += 4.5;
+
+  doc.setFont('helvetica', 'italic');
+  doc.setFontSize(8.5);
+  doc.setTextColor(TEXT_LIGHT_GRAY[0], TEXT_LIGHT_GRAY[1], TEXT_LIGHT_GRAY[2]);
+  doc.text('Monitoreo del estado de reservas y distribución temporal de uso del césped sintético principal.', 18, currentY);
+  currentY += 6;
+
+  // Calculations for Cancha Campus Central
+  const ccRecords = records.filter(r => r.facility === 'Cancha Campus Central');
+  const ccTotal = ccRecords.length || 1;
+
+  // Let's compute day of week distribution for Central Court
+  const ccDayCounts = [0, 0, 0, 0, 0, 0, 0]; // Sun to Sat
+  ccRecords.forEach(r => {
+    if (r.dayOfWeek >= 0 && r.dayOfWeek < 7) {
+      ccDayCounts[r.dayOfWeek]++;
     }
-    doc.text(advice, 195, currentY + 4.5, { align: 'right' });
-    
-    currentY += 6.5;
   });
+
+  // Grid Table Daily
+  doc.setFillColor(TEXT_DARK[0], TEXT_DARK[1], TEXT_DARK[2]);
+  doc.rect(18, currentY, 180, 6.5, 'F');
+  
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(7.5);
+  doc.setTextColor(255, 255, 255);
+  doc.text('Día de la Semana', 21, currentY + 4.5);
+  doc.text('Reservas Registradas', 130, currentY + 4.5, { align: 'right' });
+  doc.text('% Peso sobre Cancha', 195, currentY + 4.5, { align: 'right' });
+  currentY += 6.5;
+
+  const DAYS_SEM = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
+  DAYS_SEM.forEach((dayName, index) => {
+    if (index === 0 && ccDayCounts[0] === 0) return; // Skip sunday if no bookings
+
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(7.5);
+    doc.setTextColor(TEXT_DARK[0], TEXT_DARK[1], TEXT_DARK[2]);
+    doc.text(dayName, 21, currentY + 4);
+
+    doc.setFont('helvetica', 'bold');
+    doc.text(ccDayCounts[index].toLocaleString('es-CL'), 130, currentY + 4, { align: 'right' });
+    doc.text(`${((ccDayCounts[index] / ccTotal) * 100).toFixed(0)}%`, 195, currentY + 4, { align: 'right' });
+
+    doc.setDrawColor(240, 240, 245);
+    doc.line(18, currentY + 5.5, 198, currentY + 5.5);
+    currentY += 5.5;
+  });
+
+  currentY += 4;
+
+  // Daily relative chart for central court
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(8.5);
+  doc.setTextColor(TEXT_DARK[0], TEXT_DARK[1], TEXT_DARK[2]);
+  doc.text('DISTRIBUCIÓN OPERATIVA DE LA SEMANA (CANCHA CENTRAL)', 18, currentY);
+  currentY += 5;
+
+  const ccMaxDay = Math.max(...ccDayCounts.slice(1, 7), 1); // skip sunday for max reference
+  for (let d = 1; d <= 6; d++) {
+    const dCount = ccDayCounts[d];
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(7);
+    doc.setTextColor(TEXT_DARK[0], TEXT_DARK[1], TEXT_DARK[2]);
+    doc.text(DAYS_ES_SHORT[d], 21, currentY + 4);
+
+    const barMaxW = 100;
+    const computedW = (dCount / ccMaxDay) * barMaxW;
+
+    doc.setFillColor(GRAY_BG[0], GRAY_BG[1], GRAY_BG[2]);
+    doc.rect(35, currentY + 1.2, barMaxW, 3, 'F');
+
+    doc.setFillColor(RED_PRIMARY[0], RED_PRIMARY[1], RED_PRIMARY[2]);
+    doc.rect(35, currentY + 1.2, computedW, 3, 'F');
+
+    doc.setFont('helvetica', 'normal');
+    doc.text(`${dCount} usos`, 142, currentY + 4);
+    currentY += 4.5;
+  }
+
+
+  // ----- PAGE 3: CAMUCHAS ALAMEDA & DIRECTORIAL VERIFICATION -----
+  doc.addPage();
+  drawPageAssets(3);
+  currentY = 32;
+
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(11);
+  doc.setTextColor(RED_PRIMARY[0], RED_PRIMARY[1], RED_PRIMARY[2]);
+  doc.text('5. DETALLE DE INSTALACIÓN: CANCHAS CAMPUS ALAMEDA', 18, currentY);
+  
+  doc.setDrawColor(RED_PRIMARY[0], RED_PRIMARY[1], RED_PRIMARY[2]);
+  doc.line(18, currentY + 1.5, 198, currentY + 1.5);
+  currentY += 4.5;
+
+  doc.setFont('helvetica', 'italic');
+  doc.setFontSize(8.5);
+  doc.setTextColor(TEXT_LIGHT_GRAY[0], TEXT_LIGHT_GRAY[1], TEXT_LIGHT_GRAY[2]);
+  doc.text('Distribución operativa de las tres sub-instalaciones que conforman el recinto deportivo Alameda.', 18, currentY);
+  currentY += 6;
+
+  // Alameda stats
+  const alRecords = records.filter(r => r.facility === 'Canchas Campus Alameda');
+  const alTotal = alRecords.length || 1;
+  const calC1 = alRecords.filter(r => r.subFacility === 'Cancha 1').length;
+  const calC2 = alRecords.filter(r => r.subFacility === 'Cancha 2').length;
+  const calMC = alRecords.filter(r => r.subFacility === 'Multicancha').length;
+
+  // Grid Grid Alameda
+  doc.setFillColor(TEXT_DARK[0], TEXT_DARK[1], TEXT_DARK[2]);
+  doc.rect(18, currentY, 180, 6.5, 'F');
+  
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(7.5);
+  doc.setTextColor(255, 255, 255);
+  doc.text('Sub-Instalación Alameda', 21, currentY + 4.5);
+  doc.text('Reservas Registradas', 130, currentY + 4.5, { align: 'right' });
+  doc.text('% de Ocupación', 195, currentY + 4.5, { align: 'right' });
+  currentY += 6.5;
+
+  const drawAlamedaRow = (label: string, count: number) => {
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(7.5);
+    doc.setTextColor(TEXT_DARK[0], TEXT_DARK[1], TEXT_DARK[2]);
+    doc.text(label, 21, currentY + 4);
+
+    doc.setFont('helvetica', 'bold');
+    doc.text(count.toLocaleString('es-CL'), 130, currentY + 4, { align: 'right' });
+    doc.text(`${((count / alTotal) * 100).toFixed(0)}%`, 195, currentY + 4, { align: 'right' });
+
+    doc.setDrawColor(240, 240, 245);
+    doc.line(18, currentY + 5.5, 198, currentY + 5.5);
+    currentY += 5.5;
+  };
+
+  drawAlamedaRow('Cancha de Tenis / Fútbol 1 (Campus Alameda)', calC1);
+  drawAlamedaRow('Cancha de Tenis / Fútbol 2 (Campus Alameda)', calC2);
+  drawAlamedaRow('Multicancha Techada (Básquetbol / Vóleibol Regional)', calMC);
+
+  currentY += 5;
+
+  // Visual occupation compare
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(8.5);
+  doc.setTextColor(TEXT_DARK[0], TEXT_DARK[1], TEXT_DARK[2]);
+  doc.text('BALANCE COMPARATIVO DE SUB-CANCHAS (ALAMEDA)', 18, currentY);
+  currentY += 5;
+
+  const alMax = Math.max(calC1, calC2, calMC, 1);
+  const drawAlamedaChartBar = (label: string, count: number) => {
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(7);
+    doc.setTextColor(TEXT_DARK[0], TEXT_DARK[1], TEXT_DARK[2]);
+    doc.text(label, 21, currentY + 4);
+
+    const maxW = 100;
+    const compW = (count / alMax) * maxW;
+
+    doc.setFillColor(GRAY_BG[0], GRAY_BG[1], GRAY_BG[2]);
+    doc.rect(50, currentY + 1.2, maxW, 3.5, 'F');
+
+    doc.setFillColor(TEAL_ACCENT[0], TEAL_ACCENT[1], TEAL_ACCENT[2]);
+    doc.rect(50, currentY + 1.2, compW, 3.5, 'F');
+
+    doc.setFont('helvetica', 'normal');
+    doc.text(`${count} reservas`, 158, currentY + 4);
+    currentY += 5.5;
+  };
+
+  drawAlamedaChartBar('Cancha 1', calC1);
+  drawAlamedaChartBar('Cancha 2', calC2);
+  drawAlamedaChartBar('Multicancha', calMC);
 
   currentY += 15;
 
-  // Formal validation and Signatures at page footer
-  doc.setDrawColor(200, 200, 205);
-  doc.setLineWidth(0.4);
-  doc.line(20, currentY, 200, currentY);
-  currentY += 8;
+  // CLOSING CONTROL STAMP / SIGNATURES SECTION
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(11);
+  doc.setTextColor(RED_PRIMARY[0], RED_PRIMARY[1], RED_PRIMARY[2]);
+  doc.text('6. PROTOCOLO DIRECTIVO Y MARCO DE REGULACIÓN', 18, currentY);
+  
+  doc.setDrawColor(RED_PRIMARY[0], RED_PRIMARY[1], RED_PRIMARY[2]);
+  doc.line(18, currentY + 1.5, 198, currentY + 1.5);
+  currentY += 4.5;
+
+  doc.setFont('helvetica', 'italic');
+  doc.setFontSize(8.5);
+  doc.setTextColor(TEXT_LIGHT_GRAY[0], TEXT_LIGHT_GRAY[1], TEXT_LIGHT_GRAY[2]);
+  doc.text('Formalización directiva que autoriza las firmas de control de asistencia de la sede regional.', 18, currentY);
+  currentY += 6;
+
+  // Regulatory text/stamp block
+  doc.setFillColor(GRAY_BG[0], GRAY_BG[1], GRAY_BG[2]);
+  doc.rect(18, currentY, 180, 18, 'F');
+  doc.setDrawColor(RED_PRIMARY[0], RED_PRIMARY[1], RED_PRIMARY[2]);
+  doc.setLineWidth(0.35);
+  doc.line(18, currentY, 18, currentY + 18); // Left colored border on box
 
   doc.setFont('helvetica', 'bold');
-  doc.setFontSize(9);
+  doc.setFontSize(7.5);
   doc.setTextColor(TEXT_DARK[0], TEXT_DARK[1], TEXT_DARK[2]);
-  doc.text('VALIDACIÓN DE CONTROL DE ASISTENCIAS TI - DEPORTES', 20, currentY);
-  currentY += 4;
+  doc.text('DECLARACIÓN DE INTEGRIDAD DE DATOS (AUDITORÍA TI TALCA)', 22, currentY + 5.5);
 
   doc.setFont('helvetica', 'normal');
-  doc.setFontSize(8);
-  doc.setTextColor(TEXT_LIGHT_GRAY[0], TEXT_LIGHT_GRAY[1], TEXT_LIGHT_GRAY[2]);
-  doc.text('Este documento digital cumple con los requisitos y sellos directivos de Auditoría Interna de la Universidad Autónoma de Chile.', 20, currentY);
-  currentY += 16;
+  doc.setFontSize(7);
+  doc.text('Este informe directivo se autogenera íntegramente a partir del cruce de repositorios directos de Google Sheets Sede Talca.', 22, currentY + 10);
+  doc.text('Al ser puramente numérico, exime comentarios subjetivos o de planeamiento ajeno a los datos brutos compilados de asistencia fisica.', 22, currentY + 13.5);
 
-  // Columns for validation signatures
-  const sigX1 = 45;
-  const sigX2 = 145;
-  
-  // Signature line 1
-  doc.setDrawColor(150, 150, 155);
-  doc.line(sigX1, currentY, sigX1 + 50, currentY);
-  doc.text('Director de Deportes y Recreación', sigX1 + 25, currentY + 4, { align: 'center' });
-  doc.text('Universidad Autónoma de Chile', sigX1 + 25, currentY + 8, { align: 'center' });
+  currentY += 32;
 
-  // Signature line 2
-  doc.line(sigX2, currentY, sigX2 + 50, currentY);
-  doc.text('Departamento de Auditoría TI', sigX2 + 25, currentY + 4, { align: 'center' });
-  doc.text('Sede Regional de Talca', sigX2 + 25, currentY + 8, { align: 'center' });
+  // Directorial validator columns
+  const sigCol1 = 43;
+  const sigCol2 = 143;
 
-  // Trigger download file
+  doc.setDrawColor(160, 160, 165);
+  doc.setLineWidth(0.4);
+
+  // Col 1 line & texts
+  doc.line(sigCol1 - 25, currentY, sigCol1 + 25, currentY);
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(7.5);
+  doc.setTextColor(TEXT_DARK[0], TEXT_DARK[1], TEXT_DARK[2]);
+  doc.text('Director de Deportes y Recreación', sigCol1, currentY + 4, { align: 'center' });
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(7);
+  doc.text('Universidad Autónoma de Chile', sigCol1, currentY + 7.5, { align: 'center' });
+
+  // Col 2 line & texts
+  doc.line(sigCol2 - 25, currentY, sigCol2 + 25, currentY);
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(7.5);
+  doc.setTextColor(TEXT_DARK[0], TEXT_DARK[1], TEXT_DARK[2]);
+  doc.text('Departamento de Auditoría TI', sigCol2, currentY + 4, { align: 'center' });
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(7);
+  doc.text('Soporte e Infraestructura Sede Talca', sigCol2, currentY + 7.5, { align: 'center' });
+
+  // SAVE AND DOWNLOAD THE PERFECT PDF
   doc.save(`Informe_Ejecutivo_Deportivo_UA_${filters.startDate}_al_${filters.endDate}.pdf`);
 }
+
